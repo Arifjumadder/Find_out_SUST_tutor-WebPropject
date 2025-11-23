@@ -1,4 +1,5 @@
-// server.js (updated) -----------------------------------------------------
+// server.js 
+
 const express = require("express");
 const bodyParser = require("body-parser");
 const cors = require("cors");
@@ -76,7 +77,7 @@ db.connect((err) => {
             else console.log("email_verification table OK");
         });
 
-        // Ensure password_resets table exists (you already use it in forgot-password)
+        // Ensure password_resets table exists 
         const createPasswordResetsTable = `
         CREATE TABLE IF NOT EXISTS password_resets (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -177,9 +178,10 @@ app.post('/api/verify-otp', (req, res) => {
     });
 });
 
-// ------------------- Existing Routes (modified profiles route) -------------------
 
-// Create profile - now requires email verification first
+
+// Create profile 
+
 app.post("/api/profiles", upload.fields([{ name: "photo" }, { name: "id_photo" }]), async (req, res) => {
     const {
         full_name,
@@ -217,7 +219,7 @@ app.post("/api/profiles", upload.fields([{ name: "photo" }, { name: "id_photo" }
         }
 
         // Continue to create profile
-        // Extract uploaded file names
+        
         const photo = req.files && req.files["photo"] ? req.files["photo"][0].filename : null;
         const id_photo = req.files && req.files["id_photo"] ? req.files["id_photo"][0].filename : null;
 
@@ -270,7 +272,7 @@ app.post("/api/profiles", upload.fields([{ name: "photo" }, { name: "id_photo" }
     });
 });
 
-// Get all profiles with optional filters
+
 // Get all profiles with optional filters
 app.get("/api/profiles", (req, res) => {
     let query = `
@@ -522,10 +524,10 @@ app.delete("/api/profiles/:id", (req, res) => {
 
 // ---------- RESET PASSWORD (OTP) ROUTES ----------
 
-// Use this TTL (minutes). You can set OTP_TTL_MINUTES in .env; default 5 min.
+
 const OTP_TTL_MINUTES = parseInt(process.env.OTP_TTL_MINUTES || '5', 10);
 
-// Helper: send reset OTP email (re-uses your transporter)
+// send reset OTP email
 async function sendResetEmail(toEmail, otp) {
   const mailOptions = {
     from: process.env.GMAIL_USER,
@@ -536,12 +538,7 @@ async function sendResetEmail(toEmail, otp) {
   return transporter.sendMail(mailOptions);
 }
 
-/**
- * POST /api/reset/send-otp
- * Body: { email }
- * - Generates a 6-digit OTP, hashes it with bcrypt, stores hash in password_resets (used=0)
- * - Deletes any previous reset rows for this email (optional cleanup)
- */
+
 app.post('/api/reset/send-otp', (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ success: false, message: 'Email is required' });
@@ -559,7 +556,8 @@ app.post('/api/reset/send-otp', (req, res) => {
       return res.status(500).json({ success: false, message: 'Server error' });
     }
 
-    // optional: remove old reset records for this email to keep DB clean
+    //  remove old reset records for this email to keep DB clean
+
     db.query('DELETE FROM password_resets WHERE email = ?', [email], (delErr) => {
       if (delErr) console.warn('Could not delete old password_resets:', delErr);
 
@@ -572,7 +570,7 @@ app.post('/api/reset/send-otp', (req, res) => {
 
         try {
           await sendResetEmail(email, otp);
-          // generic success message (don't reveal whether email exists)
+          // generic success message 
           return res.json({ success: true, message: 'If an account with that email exists, a reset code was sent.' });
         } catch (mailErr) {
           console.error('Error sending reset email:', mailErr);
@@ -585,9 +583,7 @@ app.post('/api/reset/send-otp', (req, res) => {
 
 /**
  * POST /api/reset/verify-otp
- * Body: { email, otp }
- * - Verifies the latest non-used, non-expired reset row for the email.
- * - If match: mark used=1 (meaning "OTP verified") and respond success.
+
  */
 app.post('/api/reset/verify-otp', (req, res) => {
   const { email, otp } = req.body;
@@ -621,7 +617,7 @@ app.post('/api/reset/verify-otp', (req, res) => {
         return res.status(400).json({ success: false, message: 'Invalid OTP' });
       }
 
-      // mark as used (verified)
+      // mark as  (verified)
       db.query('UPDATE password_resets SET used = 1 WHERE id = ?', [row.id], (updErr) => {
         if (updErr) {
           console.error('DB update error (verify-otp):', updErr);
@@ -635,9 +631,7 @@ app.post('/api/reset/verify-otp', (req, res) => {
 
 /**
  * POST /api/reset/update-password
- * Body: { email, newPassword }
- * - Checks for a password_resets row with email AND used = 1 AND expires_at > NOW()
- * - If exists: update profiles.password (bcrypt hash) and remove/reset password_resets rows.
+
  */
 app.post('/api/reset/update-password', (req, res) => {
   const { email, newPassword } = req.body;
@@ -663,7 +657,7 @@ app.post('/api/reset/update-password', (req, res) => {
       return res.status(400).json({ success: false, message: 'No verified reset request found or it expired' });
     }
 
-    // ok: update password in profiles table
+    //  update password in profiles table
     bcrypt.hash(newPassword, 10, (hashErr, hashed) => {
       if (hashErr) {
         console.error('Hash error (update-password):', hashErr);
@@ -682,7 +676,7 @@ app.post('/api/reset/update-password', (req, res) => {
           return res.status(404).json({ success: false, message: 'Account not found' });
         }
 
-        // Cleanup: delete any password_resets for this email
+        //  delete any password_resets for this email
         db.query('DELETE FROM password_resets WHERE email = ?', [email], (delErr) => {
           if (delErr) console.warn('Could not delete password_resets after reset:', delErr);
           return res.json({ success: true, message: 'Password updated successfully. You can now login.' });
@@ -703,8 +697,9 @@ app.post('/send-email', async (req, res) => {
   }
 
   const mailOptions = {
-    from: process.env.GMAIL_USER,       // your email
-    to: process.env.GMAIL_USER,         // receive contact messages at your email
+    from: process.env.GMAIL_USER,       
+    to: process.env.GMAIL_USER,         // receive contact 
+
     subject: `Contact Form Message from ${name}`,
     text: `Name: ${name}\nEmail: ${email}\nMessage: ${message}`
   };
@@ -720,7 +715,6 @@ app.post('/send-email', async (req, res) => {
 
 
 
-// Forgot-password / Reset logic (unchanged)
 
 
 // Start server

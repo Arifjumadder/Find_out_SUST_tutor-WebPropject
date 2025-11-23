@@ -92,7 +92,7 @@
 
         function getYouTubeEmbed(url) {
           const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-          return ytMatch ? `https://www.youtube.com/embed/${ytMatch[1]}` : null;
+          return ytMatch ? `https://www.youtube.com/embed/${ytMatch[1]}/preview` : null;
         }
 
         function getDrivePreview(url) {
